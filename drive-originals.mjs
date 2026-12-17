@@ -67,7 +67,7 @@ function safeBoard(raw, boundAs, filename){
   for(const i of o.items){
     need(dict(i)&&typeof i.id==='string'&&i.id.length>0&&i.id.length<257&&typeof i.type==='string'&&!ids.has(i.id),'ITEM_ID');
     ids.add(i.id);
-    if(i.asset!=null)need(typeof i.asset==='string'&&/^[A-Za-z0-9_.-]{1,150}$/.test(i.asset)&&!NO_KEYS.has(i.asset),'ASSET_KEY');
+    if(i.asset!=null&&!(i.type==='embed'&&i.asset===''))need(typeof i.asset==='string'&&/^[A-Za-z0-9_.-]{1,150}$/.test(i.asset)&&!NO_KEYS.has(i.asset),'ASSET_KEY');
     // Original bytes are never altered; a materialized viewing copy blocks live web/HTML on load.
     if(i.type==='embed'&&!i.asset){
       need([i.url,i.src,i.thumb].every(safeURL),'EMBED_URL');
