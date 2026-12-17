@@ -5305,6 +5305,21 @@ html[data-theme=dark] .wh223c{background:repeating-linear-gradient(135deg,#2a244
 </details>
 <script src="https://accounts.google.com/gsi/client" defer></script>
 <script type="module" src="./test-ui.mjs"></script>
+<details data-app id="z-old-tools" style="position:fixed;z-index:12010;left:10px;bottom:68px;max-width:min(380px,90vw);background:white;color:#222;padding:10px;border:1px solid #aaa">
+<summary>Старые доски · Google Диск (только чтение)</summary>
+<p>Приложение запрашивает у Google право чтения. Оно читает только выбранную папку «Холст» и открывает доску отдельной локальной копией. Оригиналы не изменяются.</p>
+<label>E-mail Google <input id="z-old-email" type="email" autocomplete="off"></label>
+<label>Web Client ID <input id="z-old-cid" autocomplete="off"></label>
+<button id="z-old-link" type="button">Подключить Google только для чтения</button>
+<button id="z-old-close" type="button" disabled>Отключить чтение</button>
+<label>Ссылка на папку «Холст» <input id="z-old-root" autocomplete="off" disabled></label>
+<button id="z-old-folder" type="button" disabled>Показать старые доски</button>
+<label>Доска <select id="z-old-select" disabled></select></label>
+<button id="z-old-open" type="button" disabled>Открыть локальную копию</button>
+<p id="z-old-status" role="status">Google ещё не подключён.</p>
+</details>
+<script type="module" src="./originals-ui.mjs"></script>
+
 <script data-app>
 (() => {
 'use strict';
