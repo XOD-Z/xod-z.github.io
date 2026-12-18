@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#1c1d21" data-app>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest" data-app>
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://www.googleapis.com/upload/drive/v3/; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/; object-src 'none'; base-uri 'self'">
 <title data-app>XOD-Z · тест Google</title>
 <link rel="icon" data-app href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1d21'/%3E%3Cpath d='M8 8h16v10l-6 6H8z' fill='%23ffd84d'/%3E%3C/svg%3E">
 <style data-app>
@@ -5293,32 +5293,19 @@ html[data-theme=dark] .wh223c{background:repeating-linear-gradient(135deg,#2a244
 <input type="file" id="fileBoard" accept=".json,.html,application/json,text/html" hidden data-app>
 <input type="file" id="fileHtml" accept=".html,.htm,text/html" hidden data-app>
 
-<details data-app style="position:fixed; z-index:12000; left:10px; bottom:10px; max-width:340px; background:white; color:#222; padding:10px; border:1px solid #aaa">
-<summary>Тест Google Диска</summary><p>Только тестовый аккаунт. Запись создаёт новую копию. Существующие файлы не меняются.</p>
-<label>Тестовый e-mail <input id="z-test-email" type="email" autocomplete="off"></label>
-<label>Web Client ID <input id="z-test-cid" autocomplete="off"></label>
-<button id="z-test-connect" type="button">Подключить тестовый Google</button>
-<button id="z-test-save" type="button" disabled>Создать тестовую копию</button>
-<label>ID тестового файла <input id="z-test-file" autocomplete="off"></label>
-<button id="z-test-read" type="button" disabled>Открыть тестовую копию</button>
-<p id="z-test-status" role="status">Вход ещё не выполнен.</p>
-</details>
+
 <script src="https://accounts.google.com/gsi/client" defer></script>
-<script type="module" src="./test-ui.mjs"></script>
-<details data-app id="z-old-tools" style="position:fixed;z-index:12010;left:10px;bottom:68px;max-width:min(380px,90vw);background:white;color:#222;padding:10px;border:1px solid #aaa">
-<summary>Старые доски · Google Диск (только чтение)</summary>
-<p>Приложение запрашивает у Google право чтения. Оно читает только выбранную папку «Холст» и открывает доску отдельной локальной копией. Оригиналы не изменяются.</p>
-<label>E-mail Google <input id="z-old-email" type="email" autocomplete="off"></label>
-<label>Web Client ID <input id="z-old-cid" autocomplete="off"></label>
-<button id="z-old-link" type="button">Подключить Google только для чтения</button>
-<button id="z-old-close" type="button" disabled>Отключить чтение</button>
-<label>Ссылка на папку «Холст» <input id="z-old-root" autocomplete="off" disabled></label>
-<button id="z-old-folder" type="button" disabled>Показать старые доски</button>
-<label>Доска <select id="z-old-select" disabled></select></label>
-<button id="z-old-open" type="button" disabled>Открыть локальную копию</button>
-<p id="z-old-status" role="status">Google ещё не подключён.</p>
-</details>
-<script type="module" src="./originals-ui.mjs"></script>
+
+<style>
+.bs-cloud-group{padding:6px 0 9px}
+.bs-cloud-group label{display:block;font-size:.86em}
+.bs-cloud-group input{display:block;box-sizing:border-box;width:100%;margin:3px 0 6px}
+.bs-cloud-group p{font-size:.86em;margin:6px 8px}
+.bs-cloud-row{display:block;text-align:left;width:100%;padding:7px 10px;border:0;background:transparent;color:inherit;cursor:pointer}
+.bs-cloud-row[aria-current=true],.bs-cloud-row:hover{background:var(--panel2,#ededf2)}
+.bs-cloud-row:disabled{opacity:.6;cursor:default}
+</style>
+<script type="module" src="./cloud-ro-v1-sidebar.mjs"></script>
 
 <script data-app>
 (() => {
@@ -5371,8 +5358,8 @@ const cloudBootY = {
   click(e) {
     if (this.done || !this.web()) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    const help = this.failed ? 'Синхронизация не запущена. Сохраните несохранённые правки в файл. Закройте остальные вкладки этой версии и обновите страницу. Не очищайте данные сайта.' :
-      'Жду локальные данные. Синхронизация начнёт проверку после загрузки. Не очищайте данные сайта.';
+    const help = this.failed ? 'Панель Google Диска ещё недоступна. Сохраните несохранённые правки в файл. Закройте остальные вкладки этой версии и обновите страницу. Не очищайте данные сайта.' :
+      'Жду локальные данные. После загрузки можно открыть Google Диск. Не очищайте данные сайта.';
     if ((this.failed || this.stalled) && !dirty && !saving && !S.editing && !S.drag) {
       if (window.confirm(this.phase + '\n\n' + help + '\n\nПерезагрузить эту вкладку для повторного запуска?')) location.reload();
       return;
@@ -5679,11 +5666,11 @@ const Local = {
   kind: 'local',
   async listBoards() { return (await safeGet('index')) || []; },
   async loadBoard(id) { return (await safeGet('board:' + id)) || null; },
-  async saveBoardRaw(b) { await Store.set('board:' + b.id, b); upsertIndex(b); await Store.set('index', S.index); bcPost({ t: 'saved', bid: b.id }); },
+  async saveBoardRaw(b) { if (String(b?.id).startsWith('zod-roboard-'))throw Error('CLOUD_READONLY'); await Store.set('board:' + b.id, b); upsertIndex(b); await Store.set('index', S.index); bcPost({ t: 'saved', bid: b.id }); },
   async saveBoard(b) { await this.saveBoardRaw(b); Drive.noteSave(b); Backup.mark(b.id); },
   async deleteBoard(id) { try { await Store.del('board:' + id); } catch (e) { /* ignore */ } S.index = S.index.filter(x => x.id !== id); await Store.set('index', S.index).catch(() => {}); },
   async getLast() { return safeGet('last'); },
-  async setLast(id) { if (PANE) return; try { await Store.set('last', id); } catch (e) { /* ignore */ } },
+  async setLast(id) { if (PANE || String(id).startsWith('zod-roboard-')) return; try { await Store.set('last', id); } catch (e) { /* ignore */ } },
   saveView() { scheduleSave(true); },
   subscribe() {}, unsubscribe() {},
 };
@@ -6446,8 +6433,11 @@ const toScreen = (x, y) => { const v = V(); return { x: x * v.z + v.x, y: y * v.
 const screenRect = b => { const v = V(); return { x: b.x * v.z + v.x, y: b.y * v.z + v.y, w: b.w * v.z, h: b.h * v.z }; };
 const focusRect = () => ({ x: 16, y: 64, w: Math.max(100, innerWidth - 32), h: Math.max(100, innerHeight - 80) });
 
+const ZRO_ID = /^zod-roboard-/;
+const isZCloudBoard=b=>!!b&&typeof b.id==='string'&&ZRO_ID.test(b.id);
 let viewTimer = 0;
-function applyView() {
+function applyView(){return applyViewCore(true);}
+function applyViewCore(persist) {
   const v = V();
   world.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`;
   izSet215(v.z);
@@ -6455,11 +6445,11 @@ function applyView() {
   const gs = step * v.z;
   { const [bs, bp] = bgLayerGeom(gs, v); vp.style.backgroundSize = bs; vp.style.backgroundPosition = bp; }
   $('#zoomLbl').textContent = (v.z * 100 < 1 ? (v.z * 100).toFixed(1) : Math.round(v.z * 100)) + '%';
-  renderOverlay(); positionCtx();
-  if (S.board && items().some(i => i.fixed)) requestRender();
+  if(persist){renderOverlay();positionCtx();if(S.board&&items().some(i=>i.fixed))requestRender();}
   drawDots();
-  clearTimeout(viewTimer);
-  viewTimer = setTimeout(() => { if (S.board && !S.board.virtual) Backend.saveView(S.board); }, 700);
+  clearTimeout(viewTimer);viewTimer=0;
+  const target=S.board;
+  if(persist&&target&&!target.virtual&&!isZCloudBoard(target))viewTimer=setTimeout(()=>{if(S.board===target&&!isZCloudBoard(target))Backend.saveView(target);},700);
 }
 function zoomAt(cx, cy, nz) {
   const v = V(); nz = clamp(nz, zMin(), zMax());
@@ -6467,15 +6457,15 @@ function zoomAt(cx, cy, nz) {
   v.z = nz; v.x = cx - wx * nz; v.y = cy - wy * nz; applyView();
 }
 const zoomStep = f => { const cx = innerWidth / 2, cy = innerHeight / 2; if (zoomCfg().step) { zoomAt(cx, cy, levelZoom(V().z, f > 1 ? 1 : -1)); return; } S.zAnchor = { x: cx, y: cy }; S.zt = clamp((S.zAnim ? S.zt : V().z) * f, zMin(), zMax()); if (!S.zAnim) S.zAnim = requestAnimationFrame(zoomTick); };
-function fitAll(list) {
+function fitAll(list,paint=applyView) {
   list = list || items();
   const v = V();
-  if (!list.length) { v.z = 1; v.x = (S.leftInset || 0) + (innerWidth - (S.leftInset || 0)) / 2; v.y = innerHeight / 2; applyView(); return; }
+  if (!list.length) { v.z = 1; v.x = (S.leftInset || 0) + (innerWidth - (S.leftInset || 0)) / 2; v.y = innerHeight / 2; paint(); return; }
   const b = unionB(list.map(i => (i.type === 'frame' ? { x: i.x, y: i.y - framePad(i), w: i.w, h: i.h + framePad(i) } : bounds(i))));
   const L0 = S.leftInset || 0, small = innerWidth < 700, aw = Math.max(100, innerWidth - L0 - (small ? 90 : 200)), ah = Math.max(100, innerHeight - (small ? 220 : 180));
   const z = clamp(Math.min(aw / Math.max(b.w, 1), ah / Math.max(b.h, 1)), Math.min(0.1, zMin()), 1.5);
   v.z = z; v.x = L0 + (innerWidth - L0) / 2 + (small ? 30 : 20) - (b.x + b.w / 2) * z; v.y = innerHeight / 2 - (b.y + b.h / 2) * z;
-  applyView();
+  paint();
 }
 
 /* =========================================================
@@ -6747,6 +6737,7 @@ function updateConn(el, it) {
 function render() {
   if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
   if (!S.board) return;
+  const passive=isZCloudBoard(S.board);
   rfBegin215(); layoutMatrices(); layoutPins(); computeHidden(); S._zminFor = null;
   if (S.hover && !byId(S.hover)) S.hover = null;
   const order = renderOrder(), seen = new Set(), conns = [];
@@ -6761,14 +6752,15 @@ function render() {
     else if (el._zone) { el._zone.remove(); el._zone = null; }
     if (S.hid.has(it.id)) { el.style.display = 'none'; if (el._fhead) el._fhead.style.display = 'none'; if (el._lo) el._lo.style.display = 'none'; if (el._vb) el._vb.style.display = 'none'; return; }
     if (el.style.display === 'none') el.style.display = '';
-    if (it.type === 'connector') conns.push([el, it]); else if (!rfSkip215(el, it)) { updateEl(el, it); loDecor(el, it); post23(el, it); vfBadge(el, it); }
+    if (it.type === 'connector') conns.push([el, it]); else if (!rfSkip215(el, it)) { (passive?zNativeUpdateEl:updateEl)(el,it); if(!passive){loDecor(el,it);vfBadge(el,it);} if(!passive)post23(el,it); }
   });
   for (const [id, el] of els) if (!seen.has(id)) { el.remove(); if (el._fhead) el._fhead.remove(); if (el._zone) el._zone.remove(); if (el._lo) el._lo.remove(); if (el._vb) el._vb.remove(); els.delete(id); }
   for (const [el, it] of conns) if (!rcSkip215(el, it)) updateConn(el, it);
   drawDots();
   $('#empty').hidden = order.length > 0;
-  renderOverlay(); renderCtx();
+  if(!passive){renderOverlay();renderCtx();}
 }
+const zNativeUpdateEl=updateEl,zNativeRender=render;
 
 function renderOverlay() {
   if (!S.board) return;
@@ -6930,14 +6922,14 @@ function scheduleSave(quiet) {
   saveTimer = setTimeout(saveNow, quiet ? 900 : Backend === Db ? 800 : 450);
 }
 function upsertIndex(b) {
-  if (!b || b.virtual) return;
+  if (!b || b.virtual || isZCloudBoard(b)) return;
   const e = { id: b.id, name: b.name, updatedAt: b.updatedAt, count: b.items.length };
   const i = S.index.findIndex(x => x.id === b.id);
   if (i < 0) S.index.push(e); else S.index[i] = e;
 }
 async function saveNow() {
   clearTimeout(saveTimer);
-  const b = S.board; if (!b) return;
+  const b = S.board; if (!b || isZCloudBoard(b)) return;
   if (b.virtual) { dirty = false; vfWriteBack(b).catch(e => toast('Правки не дошли до исходных досок: ' + ((e && e.message) || e))); setStatus('saved'); return; }
   if (saving) { saveAgain = true; return; }
   saving = true; dirty = false;
@@ -41150,17 +41142,20 @@ function storeNote() {
 /* =========================================================
    Boards
    ========================================================= */
-function loadBoard(b) {
-  if (!b.virtual) snapOnLoad(b);
+function mountBoardViewport(b){
   S.fstack = []; $('#crumbs').hidden = true;
   normalizeBoard(b);
-  if (PANE && window.parent !== window) { try { parent.postMessage({ holst: 'pane', i: +QS.get('i'), bid: b.id }, '*'); } catch (e) { /* ignore */ } }
   S.board = b; S.sel.clear(); S.hist = []; S.fut = []; S.hover = null; S.editing = null; S.drag = null;
   S.active = null; S.loaded.clear(); S.focus = null;
   for (const el of els.values()) el.remove();
   els.clear(); world.innerHTML = ''; assetCache.clear(); if (S.outl) { S.outl._k = ''; S.outl.innerHTML = ''; world.appendChild(S.outl); }
   $('#boardName').value = b.name;
   document.title = b.name + ' — XOD-Z';
+}
+function loadBoard(b) {
+  if (!b.virtual) snapOnLoad(b);
+  if (PANE && window.parent !== window) { try { parent.postMessage({ holst: 'pane', i: +QS.get('i'), bid: b.id }, '*'); } catch (e) { /* ignore */ } }
+  mountBoardViewport(b);
   if (!b.virtual) Backend.subscribe(b.id, onRemoteItems);
   applyView(); render(); updateHistBtns(); renderDrawer(); cloudBootY.background(); if (!b.virtual) loBoardLoaded(); else loTopChips(); vfBar(); bfChip(); fidChip(); if (document.body.classList.contains('namecol')) brandToggle(true);
 }
@@ -41575,7 +41570,7 @@ Object.defineProperty(window,'xodTestBoardR1',{enumerable:false,value:Object.fre
   if(!S.board?.id||S.board.id===prior)throw Error('IMPORT_NOT_CONFIRMED');
  }
 })});
-function openDriveDlg() { if (zPreviewLocalOnly) { toast('В XOD-Z Google Диск пока отключён. Доски сохраняются в этом браузере.'); return; } closePop(); finishEdit(); driveDlg.hidden = false; renderDriveDlg(); }
+function openDriveDlg() { closePop(); drawer.hidden = true; bsToggle(true); const ui = window.xodCloudSidebar; if (ui) ui.open($('#bsList'), S.bsq || ''); else toast('Панель Google Диска ещё загружается.'); }
 function closeDriveDlg() { driveDlg.hidden = true; }
 function copyText(t) {
   const fallback = () => { window.prompt('Скопируйте:', t); };
@@ -41797,7 +41792,7 @@ function wire() {
   });
   $('#btnHelp').addEventListener('click', openHelp);
   $('#btnCloud').innerHTML = ic('cloud');
-  $('#btnCloud').addEventListener('click', () => { if (Drive.mode === 'rest' && Drive.active() && !Drive.tokenOk() && navigator.onLine) Drive.connect(); else openDriveDlg(); });
+  $('#btnCloud').addEventListener('click', openDriveDlg);
   $('#status .dot').addEventListener('click', () => $('#statusText').click());
   $('#btnBackup').innerHTML = ic('folder');
   $('#btnBackup').addEventListener('click', () => { if (Backup.dir && Backup.state === 'auth') Backup.grant(); else openBackup(); });
@@ -41960,6 +41955,155 @@ async function init() {
   if (!PANE) { registerPWA(); checkVersion(); Backup.init(); }
   const sp = LS.get('split'); if (sp && SPLITS[sp.layout] && splitOk()) { S.split = sp; showSplit(); }
 }
+{ const old = bsRender; bsRender = (...args) => { const r = old(...args); if ($('#bside') && !$('#bside').hidden) window.xodCloudSidebar?.mount($('#bsList'), S.bsq || ''); return r; }; }
+{ const old = renderStatus; renderStatus = (...args) => { const r = old(...args); if (cloudBootY.done) window.xodCloudSidebar?.paint(); return r; }; }
+function projectCopyMarkupZ(m){
+ const plain=o=>o!==null&&typeof o==='object'&&Object.getPrototypeOf(o)===Object.prototype;
+ const reserved=new Set(['__proto__','constructor','prototype']);
+ const id=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s)&&s!=='-'&&!reserved.has(s);
+ const isFlag=v=>v===0||v===1||v===true||v===false;
+ const check=v=>{if(!v)throw Error('MARKUP_MODEL')};
+ const text=(out,key,val,max)=>{if(val==null)return;check(typeof val==='string'&&val.length<=max);out[key]=val};
+ const color=(out,val)=>{if(val==null||val==='')return;check(typeof val==='string'&&/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(val));out.c=val};
+ const flags=(out,src,keys)=>{for(const k of keys)if(Object.hasOwn(src,k)&&src[k]!=null){check(isFlag(src[k]));out[k]=Number(src[k])}};
+ check(plain(m));
+ const srcLines=m.lines??[],srcZones=m.zones??{},srcAxes=m.axes??{},srcOpt=m.opt224??{};
+ check(Array.isArray(srcLines)&&srcLines.length<=256&&plain(srcZones)&&Object.keys(srcZones).length<=4096&&plain(srcAxes)&&plain(srcOpt));
+ const ids=new Set();
+ const lines=srcLines.map(l=>{
+  check(plain(l)&&id(l.id)&&!ids.has(l.id)&&(l.o==='v'||l.o==='h')&&Number.isFinite(l.p)&&Math.abs(l.p)<=1e7);
+  ids.add(l.id);
+  const out={id:l.id,o:l.o,p:l.p};
+  text(out,'name',l.name,120); color(out,l.c); flags(out,l,['all','lock']);
+  if(l.ly!=null&&l.ly!==''){check(id(l.ly));out.ly=l.ly;}
+  return out;
+ });
+ const zones={};
+ for(const [key,z] of Object.entries(srcZones)){
+  const parts=key.split('|');
+  check(parts.length===2&&parts.every(p=>p==='-'||id(p))&&plain(z));
+  const out={};
+  text(out,'name',z.name,120);text(out,'who',z.who,120);text(out,'note',z.note,120);color(out,z.c);
+  if(z.sty!=null){check(['fill','hatch','border','none'].includes(z.sty));out.sty=z.sty;}
+  zones[key]=out;
+ }
+ const axes={},opt224={};
+ for(const k of ['x','y','z'])text(axes,k,srcAxes[k],120);
+ flags(axes,srcAxes,['show','edge','sz','sr','arr']);flags(opt224,srcOpt,['move','push','keep']);
+ const out={lines,zones,axes,opt224};
+ if(m.nm!=null){check(m.nm==='zones'||m.nm==='lines');out.nm=m.nm;}
+ return out;
+}
+// Read-only Cloud viewport on the XOD-Z origin.
+if(location.origin==='https://xod-z.github.io'){
+ let zNow=null,zPrior=null,zGesture=null,zOldInert=false;
+ const zActive=()=>zNow&&S.board===zNow;
+ const zBusy=()=>dirty||saving||saveAgain||S.editing||S.drag||Backend!==Local||!zPreviewLocalOnly||Drive.active();
+ const zScopes=$('#bside');
+ const zBar=document.createElement('aside');
+ const zTitle=document.createElement('span'),zClose=document.createElement('button');
+ zClose.type='button';zClose.textContent='Закрыть просмотр';zBar.append(zTitle,zClose);zBar.hidden=true;zBar.dataset.zReadonlyControls='1';document.body.append(zBar);
+ Object.assign(zBar.style,{position:'fixed',bottom:'1em',left:'1em',zIndex:'1200',padding:'0.6em',background:'var(--panel,#fff)',color:'var(--text,#222)'});
+ const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
+ const key=x=>typeof x==='string'&&/^[A-Za-z0-9_.-]{1,150}$/.test(x)&&!['constructor','__proto__','prototype'].includes(x);
+ const num=(x,d=0)=>Number.isFinite(x)&&Math.abs(x)<=1e7?x:d;
+ const color=(x,d)=>typeof x==='string'&&/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(x)?x:d;
+ function projectBoard(b){
+   if(!b||typeof b.name!=='string'||!Array.isArray(b.items)||b.items.length>100000||!b.assets||typeof b.assets!=='object')throw Error('CLOUD_BOARD_MODEL');
+   const out={name:str(b.name,1000)||'Доска с Google Диска',items:[],assets:{},props:{}};
+   if(b.props&&Object.hasOwn(b.props,'mk222')){
+     try{out.props.mk222=projectCopyMarkupZ(b.props.mk222);}catch(e){if(e?.message!=='MARKUP_MODEL')throw e;out.markupUnavailable=true;}
+   }
+   const known=new Set(),ep=t=>key(t?.id)?{id:t.id}:{x:num(t?.x),y:num(t?.y)};
+   let placeholders=0;
+   for(const a of b.items){
+     if(!a||!key(a.id)||known.has(a.id))throw Error('CLOUD_ITEM_ID');
+     known.add(a.id);
+     const x={id:a.id,type:a.type,x:num(a.x),y:num(a.y),w:Math.max(1,num(a.w,100)),h:Math.max(1,num(a.h,40)),text:str(a.text,20000),title:str(a.title,500),fs:Math.min(850,Math.max(1,num(a.fs,20))),align:['left','center','right'].includes(a.align)?a.align:'left',lh:Math.min(3,Math.max(.9,num(a.lh,1.5))),bold:!!a.bold,textColor:color(a.textColor,'#303030'),fill:color(a.fill,'#ffffff'),stroke:color(a.stroke,'#333333'),color:color(a.color,'#ffe68c'),sw:Math.max(0,num(a.sw,2))};
+     switch(a.type){
+       case 'text':case 'sticky':case 'frame':break;
+       case 'shape':x.shape=key(a.shape)?a.shape:'rect';break;
+       case 'image':{
+         const data=key(a.asset)&&Object.hasOwn(b.assets,a.asset)?b.assets[a.asset]:'';
+         if(typeof data!=='string'||!/^data:image\/(?:png|jpeg|gif|webp|avif);base64,[a-z0-9+/=]+$/i.test(data))throw Error('CLOUD_IMAGE_MODEL');
+         x.asset=a.asset;out.assets[a.asset]=data;break;
+       }
+       case 'connector':
+         x.from=ep(a.from);x.to=ep(a.to);x.style=['straight','elbow','curve'].includes(a.style)?a.style:'straight';
+         x.label=str(a.label,1000);x.width=Math.max(1,num(a.width,2));x.start=!!a.start;x.end=!!a.end;x.dash=!!a.dash;break;
+       default:x.type='text';x.text=(str(a.fname||a.title||a.text,250)||str(a.type,40)||'Объект')+' · упрощённый просмотр';placeholders++;
+     }
+     out.items.push(x);
+   }
+   out.placeholders=placeholders;
+   return out;
+ }
+ const zPaint=()=>{if(zActive()){applyViewCore(false);zNativeRender();mkDraw222();}};
+ const zClearTimers=()=>{
+   clearTimeout(saveTimer);clearTimeout(viewTimer);clearTimeout(STK222.pt);clearTimeout(S.loScT);
+   if(S.raf){cancelAnimationFrame(S.raf);S.raf=0;}
+ };
+ function closeCloudReadOnly(){
+   if(!zNow)return;
+   zGesture=null;zClearTimers();
+   const old=zPrior;zNow=zPrior=null;world.inert=zOldInert;zBar.hidden=true;
+   if(old)loadBoard(old);
+ }
+ zClose.addEventListener('click',closeCloudReadOnly);
+ const zAllowed=e=>{const t=e.target;return t instanceof Element&&(t.closest('[data-z-readonly-controls]')||t.closest('#z-cloud-group')||t.closest('#btnCloud'));};
+ const zBlock=e=>{e.preventDefault();e.stopImmediatePropagation();};
+ for(const ev of ['keydown','keypress','keyup','paste','copy','drop','dragstart','contextmenu','click','dblclick','auxclick']){
+   window.addEventListener(ev,e=>{if(zActive()&&!zAllowed(e))zBlock(e);},true);
+ }
+ window.addEventListener('pointerdown',e=>{
+   if(!zActive()||zAllowed(e))return;
+   if(e.target instanceof Element&&e.target.closest('#viewport')){
+    const v=S.board.view;zGesture={id:e.pointerId,x:e.clientX,y:e.clientY,vx:v.x,vy:v.y};
+   }
+   zBlock(e);
+ },true);
+ window.addEventListener('pointermove',e=>{
+   if(!zActive()||zAllowed(e))return;
+   if(zGesture&&zGesture.id===e.pointerId){const v=S.board.view;v.x=zGesture.vx+e.clientX-zGesture.x;v.y=zGesture.vy+e.clientY-zGesture.y;zPaint();}
+   zBlock(e);
+ },true);
+ for(const ev of ['pointerup','pointercancel'])window.addEventListener(ev,e=>{if(!zActive())return;zGesture=null;if(!zAllowed(e))zBlock(e);},true);
+ window.addEventListener('wheel',e=>{
+   if(!zActive()||zAllowed(e))return;
+   if(e.target instanceof Element&&e.target.closest('#viewport')){
+     const v=S.board.view;
+     if(e.ctrlKey||e.metaKey){const z=Math.min(50,Math.max(.0005,v.z*Math.exp(-e.deltaY*.002))),r=z/v.z;v.x=e.clientX-(e.clientX-v.x)*r;v.y=e.clientY-(e.clientY-v.y)*r;v.z=z;}
+     else{v.x-=e.deltaX;v.y-=e.deltaY;}
+     zPaint();
+   }
+   zBlock(e);
+ },{capture:true,passive:false});
+ const normalRender=render,normalView=applyView,normalSave=scheduleSave,normalStatus=renderStatus;
+ render=(...a)=>zActive()?zPaint():normalRender(...a);
+ applyView=(...a)=>zActive()?zPaint():normalView(...a);
+ scheduleSave=(...a)=>zActive()?undefined:normalSave(...a);
+ renderStatus=(...a)=>{const r=normalStatus(...a);if(zActive())$('#statusText').textContent='Google Диск · только просмотр';return r;};
+ const normalExt=extHandle;
+ extHandle=(...a)=>zActive()?Promise.resolve({ok:false,err:'CLOUD_VIEW_READONLY'}):normalExt(...a);
+ Object.defineProperty(window,'xodCloudReadOnlyViewer',{value:Object.freeze({
+   projectBoard,
+   closeCloudReadOnly,
+   openCloudReadOnly({board,counts},{signal}={}){
+     if(signal?.aborted||zBusy()||counts.items!==board.items.length)return false;
+     if(zNow)closeCloudReadOnly();
+     if(zBusy())return false;
+     zClearTimers();zPrior=S.board;zOldInert=world.inert;
+     const view={id:'zod-roboard-'+crypto.randomUUID(),name:board.name,items:board.items,assets:board.assets,view:{x:0,y:0,z:1},mk222:board.props.mk222};
+     zNow=view;world.inert=true;
+     try{mountBoardViewport(view);fitAll(items(),zPaint);zBar.hidden=false;}
+     catch(e){closeCloudReadOnly();throw e;}
+     zTitle.textContent='Только просмотр'+(board.placeholders?' · упрощены: '+board.placeholders:'')+(board.markupUnavailable?' · зоны не показаны':'')+' ';
+     $('#statusText').textContent='Google Диск · только просмотр';
+     return true;
+   }
+ })});
+}
+
 if (cloudBootY.web()) {
   $('#btnCloud').addEventListener('click', e => cloudBootY.click(e), true);
   cloudBootY.step('Запускаю редактор');
