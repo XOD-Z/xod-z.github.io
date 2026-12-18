@@ -5301,11 +5301,13 @@ html[data-theme=dark] .wh223c{background:repeating-linear-gradient(135deg,#2a244
 .bs-cloud-group label{display:block;font-size:.86em}
 .bs-cloud-group input{display:block;box-sizing:border-box;width:100%;margin:3px 0 6px}
 .bs-cloud-group p{font-size:.86em;margin:6px 8px}
+.bs-cloud-group details button{background:var(--panel,#fff);color:var(--ink,#222);border:1px solid var(--line,#aaa);border-radius:6px;padding:5px 8px;margin:2px 4px 2px 0}
+.bs-cloud-group details button:disabled{opacity:.55}
 .bs-cloud-row{display:block;text-align:left;width:100%;padding:7px 10px;border:0;background:transparent;color:inherit;cursor:pointer}
 .bs-cloud-row[aria-current=true],.bs-cloud-row:hover{background:var(--panel2,#ededf2)}
 .bs-cloud-row:disabled{opacity:.6;cursor:default}
 </style>
-<script type="module" src="./cloud-ro-v1-sidebar.mjs"></script>
+<script type="module" src="./cloud-max02-sidebar.mjs?maxrev=02"></script>
 
 <script data-app>
 (() => {
@@ -14382,7 +14384,7 @@ function clipInspect() {
   d.addEventListener('click', e => {
     const b = e.target.closest('[data-cl]'); if (!b || !S.clipLast) return; const L = S.clipLast, get = ty => (L.rows.find(r => r[0] === ty) || [])[1] || '';
     if (b.dataset.cl === 'copy') copyPlain(`# Холст · буфер обмена\nИсточник: ${L.src || 'не определён'}\n\n` + (L.whi ? '## Разбор объектов Whimsical\n```\n' + L.whi + '\n```\n\n' : '') + L.rows.map(([a, v]) => `## ${a}\n\`\`\`\n${String(v).slice(0, 6000)}\n\`\`\``).join('\n\n'), 'Отчёт скопирован: вставьте его в чат с Claude');
-    else if (b.dataset.cl === 'rich') { if (/data-whi-clipboard/.test(get('text/html')) && whiPaste(get('text/html'), get('text/plain'))) { closeXdlg(); return; } const it = richPasteItem(get('text/html'), get('text/plain')) || Object.assign(mkText(viewCenter().x, viewCenter().y), { text: get('text/plain') }); pushHist(); S.board.items.push(it); S.sel = new Set([it.id]); changed(); closeXdlg(); }
+    else if (b.dataset.cl === 'rich') { if (/data-whi-clipboard/.test(get('text/html'))) { const r = whiPaste(get('text/html'), get('text/plain')); if (r === WHI_PASTE_AMBIGUOUS) return; if (r) { closeXdlg(); return; } } const it = richPasteItem(get('text/html'), get('text/plain')) || Object.assign(mkText(viewCenter().x, viewCenter().y), { text: get('text/plain') }); pushHist(); S.board.items.push(it); S.sel = new Set([it.id]); changed(); closeXdlg(); }
     else if (b.dataset.cl === 'doc') { const c = viewCenter(), it = mkDoc(c.x, c.y), h = get('text/html'); it.html = docClean(h ? pasteAdapt(h, get('text/plain'), pasteDetect(h, get('text/plain')), 'full').html : textToHtml(get('text/plain'))); it.text = htmlToText(it.html); pushHist(); S.board.items.push(it); S.sel = new Set([it.id]); changed(); closeXdlg(); }
   });
 }
@@ -15869,12 +15871,13 @@ function whiPaste(html, txt) {
   let P; try { P = whiClipParse(html); } catch (e) { toast('Не разобрал объекты Whimsical: ' + ((e && e.message) || e)); return false; }
   if (!P || !P.objs.length) return false;
   const b = S.board, list = items(), byWo = new Map(), byTxt = new Map();
-  for (const it of list) { if (it.wo) byWo.set(it.wo, it); const t = whiNorm(it.text); if (t && !byTxt.has(t)) byTxt.set(t, it); }
+  for (const it of list) { if (it.wo) { byWo.set(it.wo, it); continue; } const t = whiNorm(it.text); if (t) byTxt.set(t, byTxt.has(t) ? null : it); }
   pushHist();
   let upd = 0, add = 0; const sel = new Set(), fresh = [];
   for (const o of P.objs) {
-    let it = (o.b58 && byWo.get(o.b58)) || byTxt.get(whiNorm(o.text));
-    if (it) { whiApply(it, o); if (!it.wo && o.b58) it.wo = o.b58; if (b.whim && b.whim.ox == null && Number.isFinite(o.x)) { b.whim.ox = r1(o.x - it.x); b.whim.oy = r1(o.y - it.y); } upd++; sel.add(it.id); }
+    const label = whiNorm(o.text), keyed = o.b58 && byWo.get(o.b58);
+    let it = keyed || byTxt.get(label);
+    if (it) { if (!keyed) byTxt.delete(label); whiApply(it, o); if (!it.wo && o.b58) { it.wo = o.b58; byWo.set(o.b58, it); } if (b.whim && b.whim.ox == null && Number.isFinite(o.x)) { b.whim.ox = r1(o.x - it.x); b.whim.oy = r1(o.y - it.y); } upd++; sel.add(it.id); }
     else fresh.push(o);
   }
   if (fresh.length) {
@@ -28640,7 +28643,7 @@ function rcSkip215(el, it) {
 }
 /* text and shapes measure their height only when their text, size or font changed (a measurement forces the browser to lay out the board) */
 const MH215 = { e: 0 };
-function mhNeed215(el, it) { const k = JSON.stringify(it) + '|' + MH215.e + (S.editing === it.id ? '|e' : ''); if (el._mh215 === k) return false; el._mh215 = k; return true; }
+function mhNeed215(el, it) { const k = JSON.stringify(it) + '|' + MH215.e + (S.editing === it.id ? '|e' : '') + (el.classList.contains('wh224f') ? '|wh224f' : ''); if (el._mh215 === k) return false; el._mh215 = k; return true; }
 if (document.fonts) document.fonts.addEventListener('loadingdone', () => { MH215.e++; requestRender(); });
 { const o = applyTheme; applyTheme = (...a) => { MH215.e++; return o(...a); }; }
 /* ---------- widgets: at most every 1.5 s unless asked ---------- */
@@ -38693,7 +38696,7 @@ async function whimClipRead222(quiet) {
   if (!navigator.clipboard || !navigator.clipboard.read) { if (!quiet) toast('Браузер не даёт читать буфер — нажмите здесь Ctrl+V'); return false; }
   try {
     const L = await navigator.clipboard.read();
-    for (const x of L) if (x.types.includes('text/html')) { const html = await (await x.getType('text/html')).text(); if (!/data-whi-clipboard/.test(html)) continue; const txt = x.types.includes('text/plain') ? await (await x.getType('text/plain')).text() : ''; if (whiPaste(html, txt)) { whimClipEnd222(); render(); return true; } }
+    for (const x of L) if (x.types.includes('text/html')) { const html = await (await x.getType('text/html')).text(); if (!/data-whi-clipboard/.test(html)) continue; const txt = x.types.includes('text/plain') ? await (await x.getType('text/plain')).text() : ''; const r = whiPaste(html, txt); if (r === WHI_PASTE_AMBIGUOUS) return false; if (r) { whimClipEnd222(); render(); return true; } }
     if (!quiet) toast('В буфере нет объектов Whimsical: там — Ctrl+A, Ctrl+C');
   } catch (e) { if (!quiet) toast('Браузер не дал прочитать буфер — нажмите здесь Ctrl+V'); }
   return false;
@@ -39135,7 +39138,7 @@ async function whimGrab223(url, quiet) {
   const done = quiet ? () => {} : toastBusy('Беру оформление из Whimsical через расширение…');
   try {
     const r = await extReq223('whimgrab', { url }, 120000);
-    if (r && r.ok && r.html && /data-whi-clipboard/.test(r.html)) { if (whiPaste(r.html, r.txt || '')) { render(); return true; } }
+    if (r && r.ok && r.html && /data-whi-clipboard/.test(r.html)) { const result = whiPaste(r.html, r.txt || ''); if (result === WHI_PASTE_AMBIGUOUS) return result; if (result) { render(); return true; } }
     if (!quiet) toast('Расширение не смогло скопировать доску — там: Ctrl+A и Ctrl+C');
   } finally { done(); }
   return false;
@@ -40589,14 +40592,43 @@ function whExact224(html) {
   S.board.whim = Object.assign(S.board.whim || {}, { chk224: { n, ok, at: Date.now(), log } });
   return log;
 }
+const WHI_PASTE_AMBIGUOUS = Symbol('whi-paste-ambiguous');
+function whAmbiguousPaste224(P, list) {
+  const referenced = new Set();
+  for (const { b58 } of P.objs) {
+    if (!b58) continue;
+    if (referenced.has(b58)) return true;
+    referenced.add(b58);
+  }
+  for (const x of Array.isArray(P.raw?.objects) ? P.raw.objects : []) {
+    if (!x || x.deleted || !x.data || whKw224(x.data['object-type']) !== 'connector') continue;
+    for (const key of ['from-id', 'to-id']) {
+      const id = whiB58(x.data[key]);
+      if (id) referenced.add(id);
+    }
+  }
+  const found = new Set();
+  for (const it of list) {
+    const id = it.wo;
+    if (!referenced.has(id)) continue;
+    if (found.has(id)) return true;
+    found.add(id);
+  }
+  return false;
+}
 { const o = whiPaste; whiPaste = (html, txt) => {
+  let P; try { P = whiClipParse(html); } catch (e) { /* original parser reports the failure */ }
+  if (P && whAmbiguousPaste224(P, items())) {
+    toast('Вставка отменена: один ID Whimsical соответствует нескольким объектам. Доска не изменена.');
+    return WHI_PASTE_AMBIGUOUS;
+  }
   const r = o(html, txt); if (!r) return r;
   try { const log = whExact224(html); if (log) { const k = Object.entries(log).map(([a, b]) => `${a}: ${b}`).slice(0, 6).join(' · '); if (k) toast('Точно, как в Whimsical — ' + k); } } catch (e) { console.warn('whExact224', e); }
   S.sel = new Set(); changed(); render(); return r;
 }; }
 /* the font of boards from Whimsical */
 const whFont224 = () => LS.get('whfont224') !== 0;
-{ const o = updateEl; updateEl = (el, it) => { o(el, it); if (el && el.classList) el.classList.toggle('wh224f', !!(it && it.wo && whFont224())); }; }
+{ const o = updateEl; updateEl = (el, it) => { if (el && el.classList) el.classList.toggle('wh224f', !!(it && it.wo && whFont224())); o(el, it); }; }
 /* the percent of «Соответствие оригиналу» — by the check against the clipboard */
 { const o = fidState; fidState = b => { const F = o(b); const C = F && F.W && F.W.chk224; if (F && C && C.n) { F.pct = Math.max(0, Math.min(100, Math.round(100 * C.ok / C.n) - (F.left.miss ? Math.round(100 * F.left.miss / C.n) : 0))); F.chk224 = C; } return F; }; }
 { const o = fidPanel; fidPanel = (...a) => { const r = o(...a); const d = S.xdlg; if (d && d._dkey === 'fid' && !d.querySelector('.wh224f-row')) { const C = S.board && S.board.whim && S.board.whim.chk224, top = d.querySelector('.fid-top');
@@ -42002,12 +42034,41 @@ if(location.origin==='https://xod-z.github.io'){
  const zScopes=$('#bside');
  const zBar=document.createElement('aside');
  const zTitle=document.createElement('span'),zClose=document.createElement('button');
- zClose.type='button';zClose.textContent='Закрыть просмотр';zBar.append(zTitle,zClose);zBar.hidden=true;zBar.dataset.zReadonlyControls='1';document.body.append(zBar);
+ const zPaths=document.createElement('details'),zPathTitle=document.createElement('summary'),zPathBody=document.createElement('div');
+ zPathTitle.textContent='Пути доски';zPaths.append(zPathTitle,zPathBody);zPaths.hidden=true;
+ Object.assign(zPathBody.style,{maxHeight:'min(35vh, 18em)',maxWidth:'min(80vw, 28em)',overflow:'auto'});
+ zClose.type='button';zClose.textContent='Закрыть просмотр';zBar.append(zTitle,zClose,zPaths);zBar.hidden=true;zBar.dataset.zReadonlyControls='1';document.body.append(zBar);
  Object.assign(zBar.style,{position:'fixed',bottom:'1em',left:'1em',zIndex:'1200',padding:'0.6em',background:'var(--panel,#fff)',color:'var(--text,#222)'});
  const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
  const key=x=>typeof x==='string'&&/^[A-Za-z0-9_.-]{1,150}$/.test(x)&&!['constructor','__proto__','prototype'].includes(x);
  const num=(x,d=0)=>Number.isFinite(x)&&Math.abs(x)<=1e7?x:d;
  const color=(x,d)=>typeof x==='string'&&/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(x)?x:d;
+ function zProjectPaths(raw, items){
+   if(!Array.isArray(raw))return [];
+   const byId=new Map(items.map(i=>[i.id,i])), paths=[];
+   let remaining=256;
+   for(const p of raw.slice(0,40)){
+     if(!remaining)break;
+     if(!p||!Array.isArray(p.steps))continue;
+     const steps=[];const labels=p.names&&typeof p.names==='object'&&!Array.isArray(p.names)?p.names:null;
+     for(const id of p.steps.slice(0,150)){
+       const item=byId.get(id);if(!item)continue;
+       if(!remaining)break;remaining--;
+       const label=labels&&Object.hasOwn(labels,id)?str(labels[id],120):'';
+       steps.push(label||str(item.title||item.text,120)||'Объект');
+     }
+     if(steps.length)paths.push({name:str(p.name,120)||'Путь '+(paths.length+1),steps});
+   }
+   return paths;
+ }
+ function zShowPaths(paths,limited=false){
+   zPaths.open=false;zPathTitle.textContent=limited?'Пути доски · показаны не все шаги':'Пути доски';zPathBody.replaceChildren();zPaths.hidden=!paths.length;
+   for(const path of paths){
+     const h=document.createElement('strong'),list=document.createElement('ol');h.textContent=path.name;
+     for(const step of path.steps){const li=document.createElement('li');li.textContent=step;list.append(li);}
+     zPathBody.append(h,list);
+   }
+ }
  function projectBoard(b){
    if(!b||typeof b.name!=='string'||!Array.isArray(b.items)||b.items.length>100000||!b.assets||typeof b.assets!=='object')throw Error('CLOUD_BOARD_MODEL');
    const out={name:str(b.name,1000)||'Доска с Google Диска',items:[],assets:{},props:{}};
@@ -42024,6 +42085,7 @@ if(location.origin==='https://xod-z.github.io'){
        case 'text':case 'sticky':case 'frame':break;
        case 'shape':x.shape=key(a.shape)?a.shape:'rect';break;
        case 'image':{
+         if(a.asset==null||a.asset===''){x.type='text';x.text='Изображение · файл не прикреплён';placeholders++;break;}
          const data=key(a.asset)&&Object.hasOwn(b.assets,a.asset)?b.assets[a.asset]:'';
          if(typeof data!=='string'||!/^data:image\/(?:png|jpeg|gif|webp|avif);base64,[a-z0-9+/=]+$/i.test(data))throw Error('CLOUD_IMAGE_MODEL');
          x.asset=a.asset;out.assets[a.asset]=data;break;
@@ -42036,6 +42098,9 @@ if(location.origin==='https://xod-z.github.io'){
      out.items.push(x);
    }
    out.placeholders=placeholders;
+   out.readonlyPaths=zProjectPaths(b.props?.paths223,out.items);
+   const rawPaths=b.props?.paths223;
+   out.pathLimit=Array.isArray(rawPaths)&&(rawPaths.length>40||rawPaths.slice(0,40).some(x=>Array.isArray(x?.steps)&&x.steps.length>150)||out.readonlyPaths.reduce((n,x)=>n+x.steps.length,0)>=256);
    return out;
  }
  const zPaint=()=>{if(zActive()){applyViewCore(false);zNativeRender();mkDraw222();}};
@@ -42046,14 +42111,26 @@ if(location.origin==='https://xod-z.github.io'){
  function closeCloudReadOnly(){
    if(!zNow)return;
    zGesture=null;zClearTimers();
-   const old=zPrior;zNow=zPrior=null;world.inert=zOldInert;zBar.hidden=true;
+   const old=zPrior;zNow=zPrior=null;world.inert=zOldInert;zBar.hidden=true;zShowPaths([]);
    if(old)loadBoard(old);
  }
- zClose.addEventListener('click',closeCloudReadOnly);
+ zClose.addEventListener('click',()=>{if(!window.xodCloudSidebar?.dismiss?.())closeCloudReadOnly();});
  const zAllowed=e=>{const t=e.target;return t instanceof Element&&(t.closest('[data-z-readonly-controls]')||t.closest('#z-cloud-group')||t.closest('#btnCloud'));};
  const zBlock=e=>{e.preventDefault();e.stopImmediatePropagation();};
  for(const ev of ['keydown','keypress','keyup','paste','copy','drop','dragstart','contextmenu','click','dblclick','auxclick']){
-   window.addEventListener(ev,e=>{if(zActive()&&!zAllowed(e))zBlock(e);},true);
+   window.addEventListener(ev,e=>{
+     if(!zActive())return;
+     if(!zAllowed(e)){zBlock(e);return;}
+     const t=e.target;
+     if(ev==='keydown'||ev==='keypress'||ev==='keyup'){
+       const input=t.closest('#z-cloud-group input');
+       const control=t.closest('[data-z-readonly-controls] button,[data-z-readonly-controls] summary,#z-cloud-group button,#z-cloud-group summary,#btnCloud');
+       const nativeOK=input||e.key==='Tab'||(control&&(e.key==='Enter'||e.key===' '));
+       if(nativeOK)e.stopImmediatePropagation();else zBlock(e);
+     }else if(ev==='paste'||ev==='copy'){
+       if(t.closest('#z-cloud-group input'))e.stopImmediatePropagation();else zBlock(e);
+     }else if(ev==='drop'||ev==='dragstart'||ev==='contextmenu'||ev==='dblclick'||ev==='auxclick')zBlock(e);
+   },true);
  }
  window.addEventListener('pointerdown',e=>{
    if(!zActive()||zAllowed(e))return;
@@ -42095,7 +42172,7 @@ if(location.origin==='https://xod-z.github.io'){
      zClearTimers();zPrior=S.board;zOldInert=world.inert;
      const view={id:'zod-roboard-'+crypto.randomUUID(),name:board.name,items:board.items,assets:board.assets,view:{x:0,y:0,z:1},mk222:board.props.mk222};
      zNow=view;world.inert=true;
-     try{mountBoardViewport(view);fitAll(items(),zPaint);zBar.hidden=false;}
+     try{mountBoardViewport(view);fitAll(items(),zPaint);zShowPaths(board.readonlyPaths??[],board.pathLimit);zBar.hidden=false;}
      catch(e){closeCloudReadOnly();throw e;}
      zTitle.textContent='Только просмотр'+(board.placeholders?' · упрощены: '+board.placeholders:'')+(board.markupUnavailable?' · зоны не показаны':'')+' ';
      $('#statusText').textContent='Google Диск · только просмотр';

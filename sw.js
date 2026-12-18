@@ -1,6 +1,6 @@
 /* Холст: offline cache. The page itself is fetched fresh when online,
    and served from cache when there is no connection. */
-const CACHE = 'xod-z-preview-cloud-ro-v1-' + self.registration.scope;
+const CACHE = 'xod-z-preview-max02-' + self.registration.scope;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // Google, YouTube and other sites go straight to the network
-  if (url.searchParams.has('vcheck')) return; // version check always goes to the site
+  if (url.searchParams.has('vcheck') || (url.searchParams.has('maxrev') && url.pathname.endsWith('.mjs'))) return; // version check always goes to the site
   if (req.mode === 'navigate') {
     const root = new URL(self.registration.scope);
     const shell = new URL('./index.html', root);
