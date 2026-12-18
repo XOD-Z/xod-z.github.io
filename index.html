@@ -5307,7 +5307,7 @@ html[data-theme=dark] .wh223c{background:repeating-linear-gradient(135deg,#2a244
 .bs-cloud-row[aria-current=true],.bs-cloud-row:hover{background:var(--panel2,#ededf2)}
 .bs-cloud-row:disabled{opacity:.6;cursor:default}
 </style>
-<script type="module" src="./cloud-max02-sidebar.mjs?maxrev=02"></script>
+<script type="module" src="./cloud-max03-sidebar-sync-link.mjs?maxrev=03s"></script>
 
 <script data-app>
 (() => {
@@ -6511,30 +6511,53 @@ function setText(t, it) {
   if (t._v !== v) { if (html) t.innerHTML = html; else t.textContent = it[FIELD(it)] || ''; t._v = v; }
 }
 
-function applyTextStyle(t, it) {
+function whFitText224(it) {
+  return !!(it.wo && it.type === 'text' && it.fitbox && !it.html && !it.caps && !it.ital &&
+    Number.isFinite(it.w) && it.w > 0 && Number.isFinite(it.bh) && it.bh > 0 && !isZCloudBoard(S.board));
+}
+function whFitSticky224(it) {
+  return !!(it.wo && it.type === 'sticky' && it.fs === 'auto' && !it.html && !it.caps && !it.ital && !isZCloudBoard(S.board));
+}
+function whFitKey224(el) {
+  return JSON.stringify([el.classList.contains('wh224f'), el.dataset.ff || '',
+    world.classList.contains('bf213') ? world.style.getPropertyValue('--bf213') : '', MH215.e]);
+}
+function applyTextStyle(t, it, el) {
+  const whFit = !!el && whFitText224(it);
   const s = t.style;
   if (typeof it.fs === 'number') s.fontSize = px(it.fs);
-  if (it.fitbox && it.type === 'text' && !it.html) { const k = it.text + '|' + it.w + '|' + it.bh + '|' + it.bold + '|' + it.lh; if (t._fk !== k) { t._fk = k; t._ffs = fitFont(it.text, it.w, it.bh || it.h, it.bold, it.lh); } s.fontSize = px(t._ffs); }
+  if (it.fitbox && it.type === 'text' && !it.html) {
+    const k = it.text + '|' + it.w + '|' + it.bh + '|' + it.bold + '|' + it.lh + (whFit ? '|' + whFitKey224(el) : '');
+    if (t._fk !== k) {
+      const family = whFit ? getComputedStyle(t).fontFamily || FONT : '';
+      t._ffs = fitFont(it.text, it.w, it.bh || it.h, it.bold, it.lh, family); t._fk = k;
+      if (whFit) el._mh215 = ''; // effective family also changes height
+    }
+    s.fontSize = px(t._ffs);
+  }
   s.fontWeight = it.bold ? '700' : '400';
   s.textAlign = it.align || 'center';
   s.color = it.textColor || INK;
+  return whFit;
 }
-function textW(s, fs, bold) { mctx.font = `${bold ? 700 : 400} ${fs}px ${FONT}`; return mctx.measureText(s).width; }
+function textW(s, fs, bold, family = FONT) { mctx.font = `${bold ? 700 : 400} ${fs}px ${family}`; return mctx.measureText(s).width; }
 function fitSticky(el, t, it) {
   if (it.fs !== 'auto') { const f = +it.fs || 20; t.style.fontSize = px(f); el._fs = f; el._fit = ''; return; }
-  const key = it.w + '|' + it.h + '|' + (it.bold ? 1 : 0) + '|' + (it.text || '');
+  const whFit = whFitSticky224(it);
+  const key = it.w + '|' + it.h + '|' + (it.bold ? 1 : 0) + '|' + (it.text || '') + (whFit ? '|' + whFitKey224(el) : '');
   if (el._fit === key) return;
   el._fit = key;
   const aw = Math.max(10, it.w - 24), ah = Math.max(10, it.h - 24), text = it.text || '';
   let best;
   if (!text.trim()) best = clamp(Math.round(ah / 6), 12, 28);
   else {
+    const family = whFit ? getComputedStyle(t).fontFamily || FONT : FONT;
     const longest = text.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
     let lo = 6, hi = clamp(ah / 1.3, 6, 64); best = lo;
     for (let i = 0; i < 9; i++) {
       const mid = (lo + hi) / 2;
       t.style.fontSize = px(mid);
-      if (t.offsetHeight <= ah && textW(longest, mid, it.bold) <= aw) { best = mid; lo = mid; } else hi = mid;
+      if (t.offsetHeight <= ah && textW(longest, mid, it.bold, family) <= aw) { best = mid; lo = mid; } else hi = mid;
     }
   }
   best = Math.max(6, Math.floor(best));
@@ -6652,7 +6675,7 @@ function updateEl(el, it) {
     case 'text': {
       const s = el.style; s.left = px(it.x); s.top = px(it.y); s.width = px(it.w); s.height = '';
       const t = el.firstChild.firstChild;
-      setText(t, it); applyTextStyle(t, it); t.style.fontSize = px(+it.fs || 20);
+      setText(t, it); if (!applyTextStyle(t, it, el)) t.style.fontSize = px(+it.fs || 20);
       if (mhNeed215(el, it)) { const h = el.offsetHeight; if (h && Math.abs(h - it.h) > 0.5) it.h = h; }
       break;
     }
@@ -6743,13 +6766,19 @@ function render() {
   rfBegin215(); layoutMatrices(); layoutPins(); computeHidden(); S._zminFor = null;
   if (S.hover && !byId(S.hover)) S.hover = null;
   const order = renderOrder(), seen = new Set(), conns = [];
+  const zones = S.zones;
+  let zonesById;
+  if (zones && zones.length > 1) {
+    zonesById = new Map();
+    for (const zone of zones) { const id = zone.id; if (id === id && !zonesById.has(id)) zonesById.set(id, zone); }
+  }
   order.forEach((it, i) => {
     let el = els.get(it.id);
     if (!el || el._type !== it.type) { if (el) { el.remove(); if (el._fhead) el._fhead.remove(); if (el._lo) el._lo.remove(); } el = createEl(it); els.set(it.id, el); world.appendChild(el); }
     const z = S.focus === it.id ? '100000' : String(i + 1);
     if (el.style.zIndex !== z) el.style.zIndex = z;
     seen.add(it.id);
-    const zn = S.zones && S.zones.find(z => z.id === it.id);
+    const zn = zonesById && S.zones === zones ? zonesById.get(it.id) : S.zones && S.zones.find(z => z.id === it.id);
     if (zn && !S.hid.has(it.id)) { let ze = el._zone; if (!ze) { ze = el._zone = document.createElement('div'); ze.className = 'pzone'; } if (ze.nextSibling !== el) world.insertBefore(ze, el); ze.style.zIndex = z; Object.assign(ze.style, { left: px(zn.x), top: px(zn.y), width: px(zn.w), height: px(zn.h) }); }
     else if (el._zone) { el._zone.remove(); el._zone = null; }
     if (S.hid.has(it.id)) { el.style.display = 'none'; if (el._fhead) el._fhead.style.display = 'none'; if (el._lo) el._lo.style.display = 'none'; if (el._vb) el._vb.style.display = 'none'; return; }
@@ -8079,11 +8108,22 @@ function mkPin(kind, p, slot) {
   return { id: uid(), type: 'shape', shape: 'pill', x: 0, y: 0, w: 130, h: 36, fill: '#e8eeff', stroke: '#3355ff', sw: 1.5, text: 'Метка', fs: 14, align: 'center', bold: true, textColor: '#1f3fd1', pin };
 }
 function layoutPins() {
-  const depth = new Map();
-  const dOf = (it, n) => { if (!it.pin || n > 25) return n > 25 ? 99 : 0; if (depth.has(it.id)) return depth.get(it.id); const p = byId(it.pin.to); const d = p ? dOf(p, n + 1) + 1 : 0; depth.set(it.id, d); return d; };
+  const depth = new Map(), pinItems = items();
+  // Use the original lookup on sparse boards; index only this synchronous pin pass.
+  let pinLookups = 0, pinById;
+  const parentOf = id => {
+    if (!id) return null;
+    if (!pinById && ++pinLookups < 8) return byId(id);
+    if (!pinById) {
+      pinById = new Map();
+      for (const it of pinItems) { const key = it.id; if (!pinById.has(key)) pinById.set(key, it); }
+    }
+    return pinById.get(id) || null;
+  };
+  const dOf = (it, n) => { if (!it.pin || n > 25) return n > 25 ? 99 : 0; if (depth.has(it.id)) return depth.get(it.id); const p = parentOf(it.pin.to); const d = p ? dOf(p, n + 1) + 1 : 0; depth.set(it.id, d); return d; };
   const groups = new Map();
-  for (const it of items()) if (it.pin) {
-    const p = byId(it.pin.to);
+  for (const it of pinItems) if (it.pin) {
+    const p = parentOf(it.pin.to);
     if (!p || p.type === 'connector' || p === it || it.type === 'connector' || dOf(it, 0) > 25) { delete it.pin; continue; }
     const k = p.id + '|' + it.pin.slot; if (!groups.has(k)) groups.set(k, [p]); groups.get(k).push(it);
   }
@@ -8236,10 +8276,10 @@ async function whimFetch(input) {
   return { text: ((r && r.content) || []).map(c => c.text || '').join('\n') };
 }
 let FIT_EL = null;
-function fitFont(text, w, h, bold, lh) {
+function fitFont(text, w, h, bold, lh, family = '') {
   if (FIT_EL && !FIT_EL.isConnected) document.body.appendChild(FIT_EL);
   if (!FIT_EL) { FIT_EL = document.createElement('div'); FIT_EL.className = 'txt'; Object.assign(FIT_EL.style, { position: 'absolute', left: '-99999px', top: '0', visibility: 'hidden', overflowWrap: 'normal', wordBreak: 'normal', whiteSpace: 'pre-wrap', lineHeight: '1.3' }); document.body.appendChild(FIT_EL); }
-  const el = FIT_EL; el.style.fontWeight = bold ? '700' : '400'; el.style.lineHeight = String(lh || 1.3);
+  const el = FIT_EL; el.style.fontFamily = family; el.style.fontWeight = bold ? '700' : '400'; el.style.lineHeight = String(lh || 1.3);
   el.style.width = 'auto'; el.style.whiteSpace = 'pre'; el.style.fontSize = '100px';
   let word = 0; for (const wd of String(text || ' ').split(/\s+/)) { if (!wd) continue; el.textContent = wd; word = Math.max(word, el.offsetWidth); }
   el.style.width = Math.max(10, w) + 'px'; el.style.whiteSpace = 'pre-wrap'; el.textContent = text || ' ';
@@ -26783,8 +26823,10 @@ function fontBoard213() {
   w.classList.toggle('bf213', !!f); if (f) { fontLoad213(f); w.style.setProperty('--bf213', fCss213(f)); } else w.style.removeProperty('--bf213');
 }
 { const o = updateEl; updateEl = (el, it) => {
-  o(el, it);
+  const whFit = whFitText224(it) || whFitSticky224(it);
+  if (!whFit) o(el, it);
   if (it.ff) { fontLoad213(it.ff); el.dataset.ff = it.ff; el.style.setProperty('--ff213', fCss213(it.ff)); } else if (el.dataset.ff) { delete el.dataset.ff; el.style.removeProperty('--ff213'); }
+  if (whFit) o(el, it);
 }; }
 { const o = loadBoard; loadBoard = b => { const r = o(b); fontBoard213(); return r; }; }
 function fontPop213(anchor, sel) {
@@ -42037,7 +42079,9 @@ if(location.origin==='https://xod-z.github.io'){
  const zPaths=document.createElement('details'),zPathTitle=document.createElement('summary'),zPathBody=document.createElement('div');
  zPathTitle.textContent='Пути доски';zPaths.append(zPathTitle,zPathBody);zPaths.hidden=true;
  Object.assign(zPathBody.style,{maxHeight:'min(35vh, 18em)',maxWidth:'min(80vw, 28em)',overflow:'auto'});
- zClose.type='button';zClose.textContent='Закрыть просмотр';zBar.append(zTitle,zClose,zPaths);zBar.hidden=true;zBar.dataset.zReadonlyControls='1';document.body.append(zBar);
+ const zLegend=document.createElement('section');zLegend.setAttribute('aria-label','Легенда пространства');zLegend.hidden=true;
+ Object.assign(zLegend.style,{maxHeight:'min(22vh, 10em)',maxWidth:'min(80vw, 28em)',overflow:'auto',overflowWrap:'anywhere'});
+ zClose.type='button';zClose.textContent='Закрыть просмотр';zBar.append(zTitle,zClose,zPaths,zLegend);zBar.hidden=true;zBar.dataset.zReadonlyControls='1';document.body.append(zBar);
  Object.assign(zBar.style,{position:'fixed',bottom:'1em',left:'1em',zIndex:'1200',padding:'0.6em',background:'var(--panel,#fff)',color:'var(--text,#222)'});
  const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
  const key=x=>typeof x==='string'&&/^[A-Za-z0-9_.-]{1,150}$/.test(x)&&!['constructor','__proto__','prototype'].includes(x);
@@ -42069,6 +42113,32 @@ if(location.origin==='https://xod-z.github.io'){
      zPathBody.append(h,list);
    }
  }
+ function zProjectLegend(m){
+   if(!m)return {axes:[],zones:[],more:0};
+   const label=s=>str(s,120).replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]+/g,' ').trim();
+   const axes=m.axes.show===1?['x','y','z'].flatMap(k=>{const n=label(m.axes[k]);return n?[k.toUpperCase()+': '+n]:[];}):[];
+   const ranks=o=>{
+     const a=m.lines.filter(l=>l.o===o).sort((x,y)=>x.p-y.p);
+     const r=new Map([['-',0]]);
+     a.forEach((v,i)=>{if(i+1===a.length||a[i+1].p>v.p)r.set(v.id,i+1);});
+     return r;
+   };
+   const cols=ranks("v"),rows=ranks("h"), entries=[];
+   if(m.lines.length)for(const [id,z] of Object.entries(m.zones)){
+     const [left,top]=id.split('|'), n=label(z.name);
+     if(n&&cols.has(left)&&rows.has(top))entries.push({x:cols.get(left),y:rows.get(top),name:n});
+   }
+   entries.sort((a,b)=>a.y-b.y||a.x-b.x);
+   return {axes,zones:entries.slice(0,24).map(z=>z.name),more:Math.max(0,entries.length-24)};
+ }
+ function zShowLegend({axes=[],zones=[],more=0}={}){
+   zLegend.replaceChildren();zLegend.hidden=!axes.length&&!zones.length;
+   if(zLegend.hidden)return;
+   const group=(title,values)=>{if(!values.length)return;const h=document.createElement('strong'),list=document.createElement('ul');h.textContent=title;
+     for(const v of values){const li=document.createElement('li');li.textContent=v;list.append(li);}zLegend.append(h,list);};
+   group('Подписи осей',axes);group('Подписанные зоны',zones);
+   if(more){const p=document.createElement('p');p.textContent='Ещё зон: '+more;zLegend.append(p);}
+ }
  function projectBoard(b){
    if(!b||typeof b.name!=='string'||!Array.isArray(b.items)||b.items.length>100000||!b.assets||typeof b.assets!=='object')throw Error('CLOUD_BOARD_MODEL');
    const out={name:str(b.name,1000)||'Доска с Google Диска',items:[],assets:{},props:{}};
@@ -42099,6 +42169,7 @@ if(location.origin==='https://xod-z.github.io'){
    }
    out.placeholders=placeholders;
    out.readonlyPaths=zProjectPaths(b.props?.paths223,out.items);
+   out.readonlyLegend=zProjectLegend(out.props.mk222);
    const rawPaths=b.props?.paths223;
    out.pathLimit=Array.isArray(rawPaths)&&(rawPaths.length>40||rawPaths.slice(0,40).some(x=>Array.isArray(x?.steps)&&x.steps.length>150)||out.readonlyPaths.reduce((n,x)=>n+x.steps.length,0)>=256);
    return out;
@@ -42111,7 +42182,7 @@ if(location.origin==='https://xod-z.github.io'){
  function closeCloudReadOnly(){
    if(!zNow)return;
    zGesture=null;zClearTimers();
-   const old=zPrior;zNow=zPrior=null;world.inert=zOldInert;zBar.hidden=true;zShowPaths([]);
+   const old=zPrior;zNow=zPrior=null;world.inert=zOldInert;zBar.hidden=true;zShowPaths([]);zShowLegend();
    if(old)loadBoard(old);
  }
  zClose.addEventListener('click',()=>{if(!window.xodCloudSidebar?.dismiss?.())closeCloudReadOnly();});
@@ -42172,7 +42243,7 @@ if(location.origin==='https://xod-z.github.io'){
      zClearTimers();zPrior=S.board;zOldInert=world.inert;
      const view={id:'zod-roboard-'+crypto.randomUUID(),name:board.name,items:board.items,assets:board.assets,view:{x:0,y:0,z:1},mk222:board.props.mk222};
      zNow=view;world.inert=true;
-     try{mountBoardViewport(view);fitAll(items(),zPaint);zShowPaths(board.readonlyPaths??[],board.pathLimit);zBar.hidden=false;}
+     try{mountBoardViewport(view);fitAll(items(),zPaint);zShowPaths(board.readonlyPaths??[],board.pathLimit);zShowLegend(board.readonlyLegend);zBar.hidden=false;}
      catch(e){closeCloudReadOnly();throw e;}
      zTitle.textContent='Только просмотр'+(board.placeholders?' · упрощены: '+board.placeholders:'')+(board.markupUnavailable?' · зоны не показаны':'')+' ';
      $('#statusText').textContent='Google Диск · только просмотр';

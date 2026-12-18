@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; worker-src 'none'; script-src 'sha256-ddWtToG8c5ZGkw/HTs+/AjOvTkB0tY81mwYMqwLqhhw=' 'sha256-UzAUP466ux6rdchZX9aT78bhCznXVC2tJi6PBqMdZw8=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com/drive/v3/ https://www.googleapis.com/upload/drive/v3/; frame-src 'self' https://accounts.google.com/gsi/">
+<title>XOD-Z MAX‑03 · Google Диск</title>
+<style>
+body{margin:0;padding:1rem;font:16px/1.5 system-ui;color:#202124;background:#fff}.layout{display:grid;grid-template-columns:minmax(16rem,22rem) 1fr;gap:1rem}button,input{font:inherit}.panel{display:grid;align-content:start;gap:.5rem}label{display:grid;gap:.2rem}#sync-native iframe{width:100%;height:78vh;border:0}#sync-list{display:grid;gap:.4rem}button[aria-current]{font-weight:700}a{color:#0645ad}@media(max-width:720px){.layout{grid-template-columns:1fr}}
+</style>
+<script src="https://accounts.google.com/gsi/client" defer></script>
+<script type="module" src="./app-75d5ad4e81bc73964693.js?maxrev=03" integrity="sha256-ddWtToG8c5ZGkw/HTs+/AjOvTkB0tY81mwYMqwLqhhw=" crossorigin="anonymous"></script>
+</head><body>
+<h1>Google Диск · редактор XOD-Z</h1>
+<p><a href="https://xod-z.github.io/" rel="noreferrer">Вернуться в обычный XOD-Z</a></p>
+<div class="layout">
+<section class="panel" aria-label="Подключение Google Диска">
+<label>Адрес Google <input id="sync-email" type="email" autocomplete="off"></label>
+<label>Ссылка на папку «Холст» <input id="sync-folder" type="text" autocomplete="off"></label>
+<button type="button" id="sync-read" disabled>Подключить Google Диск</button>
+<button type="button" id="sync-refresh" disabled>Обновить список</button>
+<button type="button" id="sync-disconnect" disabled>Отключить Google</button>
+<p id="sync-status" role="status">Проверяю оболочку редактора…</p>
+<div id="sync-list" aria-label="Доски"></div>
+<label>Название новой доски <input id="sync-new-board-name" type="text" maxlength="96" autocomplete="off" disabled></label>
+<button type="button" id="sync-new-board" disabled>Создать пустую доску в «Холсте»</button>
+<button type="button" id="sync-storage" hidden disabled>Разрешить браузеру хранить черновики на этом устройстве</button>
+<p id="sync-storage-status" role="status" aria-live="polite"></p>
+<button type="button" id="sync-edit" disabled>Разрешить редактирование этой доски</button>
+<label>Прикрепить изображение или документ к этой доске<input id="sync-new-attachment" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled></label>
+<p id="sync-attachment-status" role="status" aria-live="polite"></p>
+<button type="button" id="sync-draft" disabled>Скачать неподтверждённый черновик</button>
+</section>
+<section aria-label="Рабочая область"><p id="sync-view">…</p><div id="sync-native"></div></section>
+</div></body></html>
